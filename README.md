@@ -184,7 +184,18 @@ Implementation: `client/src/features/tests/presence.js` (with tests in `client/t
   such problems carry `nt: 1` and are never drawn into the chapter test. Every identity in the banks is
   checked numerically by `client/test/content.test.js`.
 
-Totals: 12 grades · 180 lessons · 6,933 problems · 9 online exams.
+* **Grade 11, chapter III (vectors)** gets a large extra bank from `client/src/content/pack/vec11.js`:
+  1,087 more generated problems across the five lessons (≈ 240–285 per lesson, all three levels) — lengths in
+  figures, equal / opposite / collinear vectors, coordinates, sums and multiples, collinearity, decomposition,
+  dot product and angles, midpoints, division in a ratio, centroids, work and resultant force — plus **282
+  mixed problems that only the chapter test uses** (`c3test`, attached to the chapter as `testBank` in
+  `client/src/content/index.js`, so the test draws one sixth of its questions from it). Figures with letters
+  (parallelograms, hexagons, vector sums) are worked out from coordinates, so every "which vector …" answer is
+  computed. Coordinates are typed `x; y`; brackets are accepted too (`(3; -2)`, `D(3; -2)`).
+  The chapter's original problems keep their ids, so saved progress is not affected. Lesson pages with more
+  than 80 problems open 40 at a time („კიდევ 40 ამოცანა“), and every lesson's problems can be filtered by level.
+
+Totals: 12 grades · 180 lessons · 8,020 problems (+ 282 test-only) · 9 online exams.
 
 ---
 
@@ -294,3 +305,5 @@ npm test
   placeholder lesson renders; every generated problem accepts its own correct answer; chapter-test building
   and scoring; all 9 exams score correctly; tab-leave tracking across hidden tabs, unfocused windows,
   closed pages and reloads; TeX→text.
+
+

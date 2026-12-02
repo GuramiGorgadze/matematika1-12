@@ -117,13 +117,33 @@ function Rail({ n, ch, lesson, sections }) {
   );
 }
 
+const LEVELS = [
+  [0, "ყველა"],
+  [1, "ძირითადი"],
+  [2, "საშუალო"],
+  [3, "რთული"],
+];
+/* long lists (e.g. grade 11 vectors, ~250 problems a lesson) open a part at a time */
+const PAGE = 40;
+const SHOW_ALL_UP_TO = 80;
+
 function Problems({ lesson }) {
   const list = problemsOf(lesson.id);
   const progress = useProgress();
   const st = lessonStats(progress, lesson.id);
-  const counts = [0, 0, 0, 0];
+  const [level, setLevel] = useState(0);
+  const [limit, setLimit] = useState(PAGE);
+  const counts = [list.length, 0, 0, 0];
   list.forEach((p) => counts[p.l]++);
   if (!list.length) return null;
+  /* numbers stay those of the full list, whatever is filtered or not yet shown */
+  const filtered = list.map((p, i) => [p, i]).filter(([p]) => !level || p.l === level);
+  const shown = filtered.length <= SHOW_ALL_UP_TO ? filtered : filtered.slice(0, limit);
+  const rest = filtered.length - shown.length;
+  const choose = (lv) => {
+    setLevel(lv);
+    setLimit(PAGE);
+  };
   return (
     <section id="probs" className="mt-20 scroll-mt-24" aria-labelledby="probs-h">
       <div className="rule-double pt-8">
@@ -146,17 +166,41 @@ function Problems({ lesson }) {
           ამოხსენი რვეულში, ჩაწერე პასუხი ხაზზე და დააჭირე „შემოწმებას“. ამოხსნის ნახვა ნებისმიერ დროს შეგიძლია — მაგრამ ჯერ სცადე.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-subtle-foreground">
-          <span>ძირითადი · {counts[1]}</span>
-          <span>საშუალო · {counts[2]}</span>
-          <span>რთული · {counts[3]}</span>
+          <div role="group" aria-label="სირთულე" className="-ml-2 flex flex-wrap items-center gap-1">
+            {LEVELS.filter(([lv]) => counts[lv] > 0).map(([lv, name]) => (
+              <button
+                key={lv}
+                type="button"
+                aria-pressed={level === lv}
+                onClick={() => choose(lv)}
+                className={cn(
+                  "inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  level === lv ? "bg-foreground text-background" : "text-subtle-foreground hover:bg-surface-2 hover:text-foreground",
+                )}
+              >
+                {name} <span className="num font-normal opacity-80">{counts[lv]}</span>
+              </button>
+            ))}
+          </div>
           <AnswerHelp className="basis-full sm:basis-auto" />
         </div>
       </div>
       <ol className="mt-6 border-b border-border">
-        {list.map((p, i) => (
+        {shown.map(([p, i]) => (
           <ProblemCard key={p.id} p={p} index={i} />
         ))}
       </ol>
+      {rest > 0 && (
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Button variant="secondary" onClick={() => setLimit((n) => n + PAGE)}>
+            კიდევ {Math.min(PAGE, rest)} ამოცანა <ArrowDown />
+          </Button>
+          <Button variant="ghost" onClick={() => setLimit(Infinity)}>
+            ყველას ჩვენება
+          </Button>
+          <span className="num text-sm text-subtle-foreground">დარჩა {rest}</span>
+        </div>
+      )}
     </section>
   );
 }
@@ -251,7 +295,7 @@ function LessonView({ n, ch, idx }) {
               <article ref={articleRef} className="sec lesson-body" dangerouslySetInnerHTML={{ __html: html }} />
             </div>
 
-            <Problems lesson={l} />
+            <Problems key={l.id} lesson={l} />
             <Pager n={n} ch={ch} idx={idx} />
           </div>
 
@@ -287,3 +331,5 @@ export default function LessonPage() {
     </StudentGate>
   );
 }
+
+

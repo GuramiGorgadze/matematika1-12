@@ -5,6 +5,7 @@ import { CATALOG, GRADES } from "../src/content/grades.js";
 import { EXAMS } from "../src/content/pack/exams.js";
 import { buildChapterTest, chapterAnswers, examAnswers, examMax, scoreChapter, scoreExam } from "../src/content/tests.js";
 import { FINDK, RS, SIMPLIFY, TRUTH } from "../src/content/pack/trig11.js";
+import { VEC_LESSONS, VEC_TEST_BANK } from "../src/content/pack/vec11.js";
 
 /** what a student types for a TeX answer: \dfrac{\sqrt{3}}{2} → ((sqrt(3))/(2)), \pi → pi */
 function texToInput(tex) {
@@ -197,6 +198,56 @@ describe("grade 11 trigonometry (chapter I)", () => {
         assert.ok(!p.nt, `${item.id} may be tested`);
         if (item.o) assert.ok(item.o.every((o) => !/\{,\}/.test(o)), `${item.id}: no decimal options`);
       }
+    }
+  });
+});
+
+describe("grade 11 vectors (chapter III)", () => {
+  const ch = CURR[11].find((c) => c.id === "t3");
+  const pools = keyedProblems(ch);
+
+  it("gives every lesson a large set of problems and the chapter test its own bank", () => {
+    assert.deepEqual(
+      ch.lessons.map((l) => l.id),
+      VEC_LESSONS,
+    );
+    for (const id of VEC_LESSONS) assert.ok(PROBS[id].length >= 230, `${id}: ${PROBS[id].length} problems`);
+    assert.ok(PROBS[VEC_TEST_BANK].length >= 250, `test bank: ${PROBS[VEC_TEST_BANK].length}`);
+    assert.equal(pools.length, VEC_LESSONS.length + 1, "one pool per lesson + the test bank");
+    assert.ok(pools.flat().length >= 1500, `test pool ${pools.flat().length}`);
+    assert.ok(!ch.lessons.some((l) => l.id === VEC_TEST_BANK), "the bank is not a lesson");
+  });
+
+  it("accepts the right answer for every generated problem and renders it cleanly", () => {
+    let n = 0;
+    for (const id of [...VEC_LESSONS, VEC_TEST_BANK])
+      for (const p of PROBS[id].filter((q) => q.g)) {
+        n++;
+        assert.ok(p.k, `${p.id} is checkable`);
+        assert.equal(CHK.check(correctInput(p.k), p.k), true, `${p.id}: ${p.q} — key ${JSON.stringify(p.k)}`);
+        for (const part of [p.q, p.a, p.s]) assert.equal(leftoverTex(part), null, `${p.id} renders: ${part}`);
+        if (p.k.t === "ch") assert.equal(new Set(p.k.opts).size, p.k.opts.length, `${p.id}: options differ`);
+      }
+    assert.ok(n >= 1500, `${n} generated problems`);
+  });
+
+  it("reads coordinates with or without brackets", () => {
+    const k = { t: "multi", v: [3, -2], ordered: true };
+    for (const s of ["3; -2", "(3; -2)", "D(3; -2)", "( 3 ; −2 )"]) assert.equal(CHK.check(s, k), true, s);
+    for (const s of ["(3; 2)", "(-2; 3)", "3, -2"]) assert.equal(CHK.check(s, k), false, s);
+    assert.equal(CHK.check("(1/2); (3)", { t: "multi", v: [0.5, 3], ordered: true }), true);
+  });
+
+  it("builds tests of every size from the lessons and the bank", () => {
+    for (const size of [20, 30, 50]) {
+      const t = buildChapterTest(pools, size, 4000 + size, ch.testFocus || 0);
+      assert.equal(t.length, size);
+      assert.equal(new Set(t.map((x) => x.id)).size, size);
+      assert.ok(t.some((x) => x.id.startsWith(`${VEC_TEST_BANK}:`)), "some questions come from the bank");
+      assert.ok(t.filter((x) => x.o).length >= Math.floor(size * 0.35), "about a third are multiple choice");
+      const answers = {};
+      t.forEach((it, i) => (answers[i] = it.o ? it.c : correctInput(PBYID[it.id].k)));
+      assert.equal(scoreChapter(t, answers, PBYID, CHK).score, size);
     }
   });
 });

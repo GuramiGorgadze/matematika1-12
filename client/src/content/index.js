@@ -5,6 +5,7 @@
  */
 import { CHK, CURR as BASE, GEN, MATHML, PROBS } from "./pack/core.js";
 import { NOT_IN_TEST, registerTrig11 } from "./pack/trig11.js";
+import { registerVec11, VEC_TEST_BANK } from "./pack/vec11.js";
 import { primaryGrades } from "./placeholders/primary.js";
 import { secondaryGrades } from "./placeholders/secondary.js";
 
@@ -12,6 +13,8 @@ const primary = primaryGrades(GEN);
 const secondary = secondaryGrades(GEN);
 
 registerTrig11(GEN);
+/* grade 11, chapter III (vectors): many more problems per lesson + a bank of mixed problems for the chapter test */
+registerVec11(GEN);
 
 /* every generator is registered: build the problem banks and give each problem a stable id */
 GEN.finish(PROBS);
@@ -32,6 +35,27 @@ for (const id of TRIG_LESSONS)
   }
 /* the chapter test leans on simplification and identities (problems marked `f`) */
 BASE[11].find((c) => c.id === "t1").testFocus = 0.75;
+/* grade 11, chapter III: the summary test also draws from its own bank of mixed problems (not shown in the lessons) */
+const VEC = BASE[11].find((c) => c.id === "t3");
+if (VEC) VEC.testBank = VEC_TEST_BANK;
+
+/* coordinates may be typed with their brackets or a point name: "(3; -2)" and "D(3; -2)" read as "3; -2" */
+function unwrapPair(input) {
+  const s = String(input ?? "")
+    .trim()
+    .replace(/^[A-Za-z]\s*(?=\()/, "");
+  if (!s.startsWith("(") || !s.endsWith(")")) return input;
+  let depth = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === "(") depth++;
+    else if (s[i] === ")" && --depth === 0 && i < s.length - 1) return input; /* "(1/2); (3)": not one bracket */
+  }
+  return depth === 0 ? s.slice(1, -1) : input;
+}
+const baseCheck = CHK.check;
+CHK.check = function check(input, spec, ...rest) {
+  return baseCheck.call(this, spec && spec.t === "multi" ? unwrapPair(input) : input, spec, ...rest);
+};
 /* a few lessons repeat the very same problem (same text → same id): keep one copy */
 for (const id of Object.keys(PROBS)) {
   const seen = new Set();
@@ -61,9 +85,14 @@ for (let n = 1; n <= 12; n++)
   for (const ch of CURR[n]) if (!ch.soon) ch.lessons.forEach((l, i) => (LESSON_PLACE[l.id] = { grade: n, chapterId: ch.id, index: i + 1 }));
 
 export const MIN_TEST_POOL = 20;
-/** problems a chapter test may draw from: auto-checked and not marked practice-only (`nt`) */
+/**
+ * problems a chapter test may draw from: auto-checked and not marked practice-only (`nt`), one pool per
+ * lesson — plus, when the chapter has one, its own bank of test-only problems as one more pool
+ */
 export function keyedProblems(ch) {
-  return ch.lessons.map((l) => problemsOf(l.id).filter((p) => p.k && !p.nt));
+  const pools = ch.lessons.map((l) => problemsOf(l.id).filter((p) => p.k && !p.nt));
+  if (ch.testBank) pools.push(problemsOf(ch.testBank).filter((p) => p.k && !p.nt));
+  return pools;
 }
 export function testable(ch) {
   return !!ch && !ch.soon && keyedProblems(ch).reduce((s, a) => s + a.length, 0) >= MIN_TEST_POOL;
@@ -87,3 +116,5 @@ export function totals() {
 export const renderMath = (html) => MATHML.process(String(html ?? ""));
 
 export { CHK, GEN, MATHML, PROBS };
+
+

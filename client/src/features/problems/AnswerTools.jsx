@@ -64,6 +64,9 @@ export function AnswerHelp({ className }) {
           რამდენიმე პასუხი: <code>2; 3</code>
         </li>
         <li>
+          კოორდინატები: <code>3; -2</code> ან <code>(3; -2)</code>
+        </li>
+        <li>
           შუალედი: <code>(2;5]</code>, უსასრულობა: <code>inf</code>
         </li>
         <li>ერთეულის დაწერა საჭირო არ არის (სმ, მ², °)</li>
@@ -77,3 +80,5 @@ export function AnswerHelp({ className }) {
     </details>
   );
 }
+
+
